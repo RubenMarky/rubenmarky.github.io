@@ -1,0 +1,48 @@
+{
+  "id": "./",
+  "name": "GastoRápido",
+  "short_name": "GastoRápido",
+  "description": "Registrá los gastos de tu negocio en segundos. Pesos y USD (CCL), estado de pago, resumen mensual y exportación a Excel. Funciona sin internet.",
+  "lang": "es-AR",
+  "dir": "ltr",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#05060d",
+  "theme_color": "#05060d",
+  "categories": ["finance", "business", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nuevo gasto",
+      "short_name": "Nuevo",
+      "description": "Cargar un gasto",
+      "url": "./?accion=nuevo",
+      "icons": [{ "src": "icons/atajo-nuevo.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Gasto que debo",
+      "short_name": "Debo",
+      "description": "Cargar un gasto pendiente de pago",
+      "url": "./?accion=nuevo&estado=pendiente",
+      "icons": [{ "src": "icons/atajo-debe.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "Resumen del mes",
+      "short_name": "Mes",
+      "description": "Ver totales y gráfico del mes",
+      "url": "./?vista=mes",
+      "icons": [{ "src": "icons/atajo-mes.png", "sizes": "96x96", "type": "image/png" }]
+    }
+  ],
+  "screenshots": [
+    { "src": "icons/captura-cargar.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "Carga de un gasto en segundos" },
+    { "src": "icons/captura-mes.png", "sizes": "1080x2340", "type": "image/png", "form_factor": "narrow", "label": "Resumen del mes por categoría" }
+  ]
+}

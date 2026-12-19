@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#05060d">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Registrá los gastos de tu negocio en segundos. Funciona sin internet.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GastoRápido">
+  <title>GastoRápido</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/jetbrains-mono-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/rajdhani-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div id="app">
+    <header class="top">
+      <div class="logo" id="logo">GASTO<b>//</b>RÁPIDO</div>
+      <div class="top-der">
+        <button class="btn-top" id="btn-instalar" hidden>Instalar</button>
+        <span class="red" id="red" role="status">ONLINE</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- ============ CARGAR ============ -->
+      <section id="v-cargar" class="vista activa" aria-label="Cargar gasto">
+        <button class="fecha-btn" id="fecha-btn" type="button" aria-label="Cambiar fecha">
+          <span class="ico-cal"></span><span class="txt" id="fecha-txt">…</span><span class="tag hoy" id="fecha-tag">HOY</span>
+        </button>
+        <input type="date" id="fecha-input" class="fecha-input" tabindex="-1" aria-hidden="true">
+
+        <div class="monto-card" id="monto-card">
+          <div class="monto-label"><span>MONTO · ARS</span><span id="monto-modo"></span></div>
+          <div class="monto-display" id="monto-display" aria-live="polite">
+            <span class="signo">$</span><span class="monto-txt vacio" id="monto-txt">0</span><span class="cursor"></span>
+          </div>
+          <div class="monto-sub"><span class="prev" id="monto-prev"></span><span class="usd" id="monto-usd"></span></div>
+        </div>
+
+        <div class="chips" id="chips" role="radiogroup" aria-label="Categoría"></div>
+
+        <input class="campo" id="nota" type="text" placeholder="Nota (opcional)" maxlength="120"
+               autocomplete="off" enterkeyhint="done" aria-label="Nota">
+
+        <div class="fila">
+          <div class="seg" id="seg-estado" role="group" aria-label="Estado de pago">
+            <button type="button" data-v="" aria-pressed="true">Sin estado</button>
+            <button type="button" data-v="pagado" aria-pressed="false">Pagado</button>
+            <button type="button" data-v="pendiente" aria-pressed="false">Debe</button>
+          </div>
+          <button type="button" class="chip-usd" id="btn-usd" aria-label="Cotización del dólar">
+            <small>USD</small><span id="usd-txt">—</span>
+          </button>
+        </div>
+
+        <div class="teclado" id="teclado" aria-label="Teclado numérico">
+          <button class="tecla" data-k="7">7</button><button class="tecla" data-k="8">8</button><button class="tecla" data-k="9">9</button><button class="tecla op" data-k="/" aria-label="Dividir">÷</button>
+          <button class="tecla" data-k="4">4</button><button class="tecla" data-k="5">5</button><button class="tecla" data-k="6">6</button><button class="tecla op" data-k="*" aria-label="Multiplicar">×</button>
+          <button class="tecla" data-k="1">1</button><button class="tecla" data-k="2">2</button><button class="tecla" data-k="3">3</button><button class="tecla op" data-k="-" aria-label="Restar">−</button>
+          <button class="tecla" data-k="," aria-label="Coma decimal">,</button><button class="tecla" data-k="0">0</button><button class="tecla" data-k="000">000</button><button class="tecla op" data-k="+" aria-label="Sumar">+</button>
+          <button class="tecla fn" data-k="C" aria-label="Borrar todo">C</button><button class="tecla fn" data-k="BS" aria-label="Borrar último" id="tecla-bs"></button>
+          <button class="tecla guardar" id="btn-guardar" data-k="OK" aria-label="Guardar gasto"></button>
+        </div>
+      </section>
+
+      <!-- ============ MES ============ -->
+      <section id="v-mes" class="vista" aria-label="Resumen del mes"></section>
+
+      <!-- ============ AJUSTES ============ -->
+      <section id="v-ajustes" class="vista" aria-label="Ajustes"></section>
+    </main>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="cargar" aria-selected="true"><span class="ico"></span>CARGAR</button>
+      <button class="tab" role="tab" data-tab="mes" aria-selected="false"><span class="ico"></span>MES</button>
+      <button class="tab" role="tab" data-tab="ajustes" aria-selected="false"><span class="ico"></span>AJUSTES</button>
+    </nav>
+  </div>
+
+  <div id="capa-hojas"></div>
+  <div id="toasts" aria-live="polite"></div>
+
+  <noscript><div class="fatal"><h2>GastoRápido necesita JavaScript</h2></div></noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
