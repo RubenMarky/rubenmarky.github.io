@@ -2,9 +2,9 @@
 
 Un videojuego moderno, elegante y minimalista de Tatetí (Tres en Raya) con **tres temas visuales intercambiables** (Neón Negro, Madera Clásica y Piedra Medieval), sonido sintetizado en tiempo real, inteligencia artificial avanzada y una interfaz **optimizada para iPhone y celulares**.
 
-Este proyecto está construido en un **único archivo standalone (`Tateti.html`)**: el motor de interfaz, la tipografía y todas las texturas van embebidos dentro del mismo archivo, así que es 100% autoportante, funciona offline y no depende de librerías, imágenes ni conexiones externas.
+Este proyecto está construido en un **único archivo standalone (`index.html`)**: el motor de interfaz, la tipografía y todas las texturas van embebidos dentro del mismo archivo, así que es 100% autoportante, funciona offline y no depende de librerías, imágenes ni conexiones externas.
 
-🔗 **Jugar online:** [rubenmarky.github.io/juegos/TaTeTi/Tateti.html](https://rubenmarky.github.io/juegos/TaTeTi/Tateti.html)
+🔗 **Jugar online:** [rubenmarky.github.io/juegos/TaTeTi/index.html](https://rubenmarky.github.io/juegos/TaTeTi/index.html)
 
 ## ✨ Características Principales
 
@@ -51,10 +51,10 @@ Este proyecto está construido en un **único archivo standalone (`Tateti.html`)
 
 ## 🚀 Cómo Ejecutar el Proyecto
 
-**Online (recomendado, también en iPhone):** abre [rubenmarky.github.io/juegos/TaTeTi/Tateti.html](https://rubenmarky.github.io/juegos/TaTeTi/Tateti.html) en cualquier navegador. En iPhone puedes agregarlo a la pantalla de inicio para usarlo como una app.
+**Online (recomendado, también en iPhone):** abre [rubenmarky.github.io/juegos/TaTeTi/index.html](https://rubenmarky.github.io/juegos/TaTeTi/index.html) en cualquier navegador. En iPhone puedes agregarlo a la pantalla de inicio para usarlo como una app.
 
 **Offline en computadora:**
-1. Descarga el archivo `Tateti.html`.
+1. Descarga el archivo `index.html`.
 2. Haz doble clic sobre el archivo para abrirlo en cualquier navegador web moderno (Chrome, Safari, Edge, Firefox). ¡Funciona completamente sin internet!
 
 > En iPhone los archivos `.html` descargados no se abren con doble clic: usa el enlace online.
