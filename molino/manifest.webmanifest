@@ -1,0 +1,18 @@
+{
+  "name": "Molino de 12 fichas",
+  "short_name": "Molino",
+  "description": "Juego del Molino de 12 fichas (Morabaraba) para dos jugadores o contra la PC.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#100e1f",
+  "theme_color": "#100e1f",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icono-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
