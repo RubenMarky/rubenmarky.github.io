@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="es-AR">
+<html lang="es-AR" data-tema="neon">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#100e1f">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,34 +11,140 @@
 <meta name="format-detection" content="telephone=no">
 <meta name="description" content="Juego del Molino de 12 fichas (Morabaraba) para dos jugadores o contra la PC. Funciona sin conexión.">
 <title>Molino de 12 fichas</title>
-<meta name="claude:search" content="Juego de mesa del Molino de 12 fichas, también llamado Morabaraba o Remolino: dos bandos de fichas cian y magenta se turnan para formar líneas de tres sobre un tablero de tres cuadrados con diagonales. Se juega contra la computadora en tres niveles o entre dos personas en el mismo dispositivo. Tema oscuro con fichas brillantes y un molinete en el centro. Pariente del Nine Men's Morris y del ta-te-ti.">
+<meta name="claude:search" content="Juego de mesa del Molino de 12 fichas, también llamado Morabaraba o Remolino: dos bandos de fichas se turnan para formar líneas de tres sobre un tablero de tres cuadrados con diagonales. Se juega contra la computadora en tres niveles o entre dos personas en el mismo dispositivo. Tiene tres temas visuales: neón sobre negro, madera barnizada y piedra medieval tallada. Pariente del Nine Men's Morris y del ta-te-ti.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-32 -32 64 64'%3E%3Crect x='-32' y='-32' width='64' height='64' rx='14' fill='%23100e1f'/%3E%3Cg%3E%3Cpath d='M0 0V-25Q17-21 14-7Z' fill='%2335dff0'/%3E%3Cpath d='M0 0V-25Q17-21 14-7Z' fill='%23ff58ad' transform='rotate(90)'/%3E%3Cpath d='M0 0V-25Q17-21 14-7Z' fill='%2335dff0' transform='rotate(180)'/%3E%3Cpath d='M0 0V-25Q17-21 14-7Z' fill='%23ff58ad' transform='rotate(270)'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="icono-180.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>
+/* Antes de dibujar la página: aplica el tema guardado (sin parpadeo) y genera las texturas
+   de piedra con filtros SVG (feTurbulence). Se generan una sola vez como imagen de fondo,
+   así no se recalculan en cada animación y el juego anda fluido en el teléfono. */
+(function () {
+  var raiz = document.documentElement, tema = 'neon';
+  try {
+    var t = JSON.parse(localStorage.getItem('molino12.v1')).ajustes.tema;
+    if (t === 'madera' || t === 'piedra') tema = t;
+  } catch (e) { /* sin datos guardados */ }
+  raiz.setAttribute('data-tema', tema);
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', { neon: '#000000', madera: '#24150b', piedra: '#121417' }[tema]);
+
+  function imagen(ancho, alto, contenido) {
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + ancho + "' height='" + alto + "'>" + contenido + '</svg>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+  }
+  function relieve(id, frecuencia, octavas, semilla, altura) {
+    return "<filter id='" + id + "' x='0' y='0' width='100%' height='100%' color-interpolation-filters='sRGB'>" +
+      "<feTurbulence type='fractalNoise' baseFrequency='" + frecuencia + "' numOctaves='" + octavas + "' seed='" + semilla + "' stitchTiles='stitch' result='ruido'/>" +
+      "<feDiffuseLighting in='ruido' lighting-color='#ffffff' surfaceScale='" + altura + "' result='luz'><feDistantLight azimuth='225' elevation='40'/></feDiffuseLighting>" +
+      "<feComposite in='luz' in2='SourceGraphic' operator='arithmetic' k1='1.2' k2='0' k3='0' k4='0'/></filter>";
+  }
+  function grano(id, fila) {
+    return "<filter id='" + id + "' x='0' y='0' width='100%' height='100%'>" +
+      "<feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='1' seed='4' stitchTiles='stitch'/>" +
+      "<feColorMatrix values='0 0 0 0 " + (fila > 0 ? 1 : 0) + "  0 0 0 0 " + (fila > 0 ? 1 : 0) + "  0 0 0 0 " + (fila > 0 ? 1 : 0) + "  " + fila + "'/></filter>";
+  }
+
+  // Roca: relieve gris de pizarra con motas de granito, para mezclar con los degradados.
+  raiz.style.setProperty('--tex-roca', imagen(360, 360,
+    '<defs>' + relieve('r', '.022', 5, 7, 3) + grano('o', '-9 0 0 0 2.9') + grano('c', '9 0 0 0 -5.6') + '</defs>' +
+    "<rect width='360' height='360' fill='#a0a0a0' filter='url(#r)'/>" +
+    "<rect width='360' height='360' filter='url(#o)' opacity='.45'/>" +
+    "<rect width='360' height='360' filter='url(#c)' opacity='.35'/>"));
+
+  // Muro: sillares de piedra con junturas, para el fondo de la página.
+  var tonos = ['#3c3f44', '#35383c', '#414449', '#383a3f', '#3e4045'], bloques = '', k = 0;
+  [[0, [2, 242]], [120, [-118, 122, 362]]].forEach(function (fila) {
+    fila[1].forEach(function (x) {
+      bloques += "<rect x='" + x + "' y='" + (fila[0] + 2) + "' width='236' height='116' rx='5' fill='" + tonos[k++ % tonos.length] + "'/>";
+    });
+  });
+  raiz.style.setProperty('--tex-muro', imagen(480, 240,
+    '<defs>' + relieve('m', '.028', 4, 3, 2.4) + '</defs>' +
+    "<g filter='url(#m)'><rect width='480' height='240' fill='#17181b'/>" + bloques + '</g>'));
+})();
+</script>
 <style>
   :root {
     color-scheme: dark;
-    --noche: #100e1f;
-    --placa: #18152d;
-    --placa-alta: #221e3f;
-    --surco: #4d4787;
-    --texto: #eeebff;
-    --tenue: #aaa4d2;
-    --cian: #35dff0;
-    --magenta: #ff58ad;
-    --ambar: #ffc857;
     --titulos: Bahnschrift, "DIN Alternate", "Avenir Next Condensed", "Roboto Condensed", "sans-serif-condensed", "Segoe UI", system-ui, sans-serif;
     --cuerpo: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    /* Las texturas de piedra las genera el script del <head> (filtros SVG feTurbulence). */
+    --tex-roca: linear-gradient(transparent, transparent);
+    --tex-muro: linear-gradient(transparent, transparent);
+  }
+
+  /* ===== Tema 1: Neón negro (por defecto) ===== */
+  :root, [data-tema="neon"] {
+    --fondo: #000000;
+    --panel: #0a0a0c;
+    --panel-alto: #101014;
+    --hundido: #050506;
+    --elegido: #24242b;
+    --borde: #1f1f24;
+    --borde-boton: #2b2b33;
+    --linea-sutil: #1f1f24;
+    --apagado: #23232b;
+    --texto: #f2f5ff;
+    --tenue: #9aa0b3;
+    --j0: #00f5ff;
+    --j1: #ff2bd6;
+    --ambar: #ffd23f;
+    --logo0: #00f5ff;
+    --logo1: #ff2bd6;
+    --tablero-plano: #0a0a0c;
+  }
+
+  /* ===== Tema 2: Madera clásica ===== */
+  [data-tema="madera"] {
+    --fondo: #24150b;
+    --panel: #5f381d;
+    --panel-alto: #6c4224;
+    --hundido: #2c180b;
+    --elegido: #8a5a31;
+    --borde: #1a0d05;
+    --borde-boton: #1a0d05;
+    --linea-sutil: rgba(255, 220, 170, .14);
+    --apagado: #3a2210;
+    --texto: #f8ead0;
+    --tenue: #d6b994;
+    --j0: #f5deb0;
+    --j1: #f19c78;
+    --ambar: #ffcc66;
+    --logo0: #e9c88f;
+    --logo1: #9a4428;
+    --tablero-plano: #80502b;
+  }
+
+  /* ===== Tema 3: Piedra medieval ===== */
+  [data-tema="piedra"] {
+    --fondo: #121417;
+    --panel: #43464b;
+    --panel-alto: #4d5056;
+    --hundido: #222428;
+    --elegido: #5f646b;
+    --borde: #0d0e10;
+    --borde-boton: #0d0e10;
+    --linea-sutil: rgba(255, 255, 255, .09);
+    --apagado: #2a2d31;
+    --texto: #eee9df;
+    --tenue: #b8b3a9;
+    --j0: #e6aa5e;
+    --j1: #c6cfd9;
+    --ambar: #ff9f43;
+    --logo0: #cf9150;
+    --logo1: #98a2ac;
+    --tablero-plano: #50545a;
   }
 
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; background: #100e1f; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; touch-action: manipulation; background: var(--fondo); }
   body {
     margin: 0;
     min-height: 100vh;
     min-height: 100dvh;
-    background: var(--noche);
+    background: var(--fondo);
     color: var(--texto);
     font: 400 1rem/1.5 var(--cuerpo);
     -webkit-tap-highlight-color: transparent;
@@ -77,16 +183,17 @@
   .boton {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     min-height: 44px; padding: 0 14px;
-    border: 1px solid var(--surco); border-radius: 8px;
-    background: transparent;
+    border: 1px solid var(--borde-boton); border-radius: 8px;
+    background: var(--panel);
     font-weight: 600; font-size: .95rem; line-height: 1.2;
-    transition: background-color .15s, border-color .15s;
+    transition: background-color .15s, border-color .15s, filter .15s;
   }
   .boton svg { width: 20px; height: 20px; flex: none; }
-  .boton.principal { background: var(--texto); border-color: var(--texto); color: var(--noche); }
-  .boton.sutil { border-color: transparent; color: var(--tenue); text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; font-weight: 400; }
+  .boton.principal { background: var(--texto); border-color: var(--texto); color: var(--fondo); }
+  .boton.sutil, .boton.cerrar { background: transparent; border-color: transparent; }
+  .boton.sutil { color: var(--tenue); text-decoration: underline; text-underline-offset: 3px; padding: 0 4px; font-weight: 400; }
   @media (hover: hover) {
-    .boton:hover { background: var(--placa-alta); border-color: var(--tenue); }
+    .boton:hover { background: var(--panel-alto); border-color: var(--tenue); }
     .boton.principal:hover { background: #fff; border-color: #fff; }
     .boton.sutil:hover { background: transparent; border-color: transparent; color: var(--texto); }
   }
@@ -100,7 +207,8 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     grid-template-areas: "centro centro" "uno dos";
-    background: var(--placa);
+    background: var(--panel);
+    border: 1px solid var(--borde);
     border-radius: 14px;
     overflow: hidden;
   }
@@ -110,35 +218,41 @@
     color: var(--c);
     transition: color .25s;
   }
-  .fases { display: flex; justify-content: center; gap: 4px; margin: 7px 0 6px; }
+  .fases {
+    display: flex; justify-content: center; gap: 2px;
+    width: -webkit-fit-content; width: fit-content; max-width: 100%;
+    margin: 7px auto 6px; padding: 3px;
+    border: 1px solid var(--borde); border-radius: 8px;
+    background: var(--hundido);
+  }
   .fases li {
-    padding: 3px 9px;
+    padding: 3px 8px;
     border-radius: 5px;
-    font-size: .82rem; line-height: 1.35;
+    font-size: .82rem; line-height: 1.35; white-space: nowrap;
     color: var(--tenue);
     transition: background-color .2s, color .2s;
   }
-  .fases li.actual { background: var(--c); color: var(--noche); font-weight: 700; }
+  .fases li.actual { background: var(--c); color: var(--fondo); font-weight: 700; }
   .fases li.actual.captura { background: var(--ambar); }
   .mensaje { font-size: .93rem; line-height: 1.35; min-height: 2.7em; display: grid; place-content: center; text-wrap: balance; }
   .mensaje.sacudir { animation: sacudir .32s; color: var(--ambar); }
 
   .jugador {
-    --propio: var(--cian);
+    --propio: var(--j0);
     padding: 8px 12px 10px;
     border-left: 4px solid transparent;
     background: transparent;
     transition: background-color .25s, border-color .25s;
   }
   .jugador.uno { grid-area: uno; }
-  .jugador.dos { grid-area: dos; --propio: var(--magenta); border-left: 0; border-right: 4px solid transparent; text-align: right; }
-  .jugador.activo { background: var(--placa-alta); border-color: var(--propio); }
+  .jugador.dos { grid-area: dos; --propio: var(--j1); border-left: 0; border-right: 4px solid transparent; text-align: right; }
+  .jugador.activo { background: var(--panel-alto); border-color: var(--propio); }
   .jugador-nombre { display: flex; align-items: center; gap: 7px; font: 600 1.08rem/1.2 var(--titulos); }
   .jugador.dos .jugador-nombre { flex-direction: row-reverse; }
-  .jugador-nombre svg { width: 20px; height: 20px; flex: none; }
+  .jugador-nombre svg { width: 22px; height: 22px; flex: none; }
   .pips { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin: 7px 0 5px; width: 100%; max-width: 220px; }
   .jugador.dos .pips { margin-left: auto; justify-self: end; direction: rtl; }
-  .pips i { height: 9px; border-radius: 2px; background: #332e59; transition: background-color .25s, box-shadow .25s; }
+  .pips i { height: 9px; border-radius: 2px; background: var(--apagado); transition: background .25s, box-shadow .25s; }
   .pips i.mano { background: transparent; box-shadow: inset 0 0 0 2px var(--propio); }
   .pips i.tablero { background: var(--propio); }
   .cuentas { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: .84rem; line-height: 1.4; color: var(--tenue); }
@@ -147,17 +261,31 @@
 
   /* ---------- Tablero ---------- */
   .zona-tablero { display: grid; place-items: center; }
-  #tablero {
-    display: block;
+  .marco {
+    position: relative;
+    isolation: isolate;
     width: 100%;
     max-width: max(300px, min(100%, 640px, calc(100vh - 250px)));
     max-width: max(300px, min(100%, 640px, calc(100dvh - 250px)));
+    border-radius: 5.7%;
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--borde);
+  }
+  .marco::before {
+    content: ""; display: none;
+    position: absolute; inset: 0; z-index: -1;
+    border-radius: inherit; pointer-events: none;
+  }
+  #tablero {
+    position: relative;
+    display: block;
+    width: 100%;
     height: auto;
     touch-action: manipulation;
     user-select: none; -webkit-user-select: none;
   }
-  .placa { fill: var(--placa); }
-  .linea { stroke: var(--surco); stroke-width: 5; stroke-linecap: round; }
+  .deco { display: none; }
+  .linea { fill: none; stroke-linecap: round; }
 
   .molino { opacity: 0; transition: opacity .3s; }
   .molino line, .molino path { stroke: var(--m); stroke-linecap: round; fill: none; }
@@ -170,14 +298,19 @@
   .molino.nuevo .chispa { opacity: 1; animation: recorrer .9s linear infinite; }
 
   .remolino { transform-box: fill-box; transform-origin: center; transition: transform .55s cubic-bezier(.3, .8, .3, 1); }
-  .aspas { transform-box: fill-box; transform-origin: center; fill: var(--c); opacity: .3; transition: opacity .3s, fill .3s; }
-  .girando .aspas { opacity: .9; animation: girar 1.1s linear infinite; }
+  .aspas { transform-box: fill-box; transform-origin: center; opacity: .8; transition: opacity .3s; }
+  .girando .aspas { opacity: 1; animation: girar 1.1s linear infinite; }
+  .aspas-forma { fill: var(--c); fill-opacity: .25; stroke: var(--c); stroke-width: 3; stroke-linejoin: round; transition: fill .3s, stroke .3s, fill-opacity .3s; }
+  .aspas-brillo { fill: none; stroke: var(--c); stroke-width: 12; stroke-opacity: .16; stroke-linejoin: round; transition: stroke .3s; }
+  .girando .aspas-forma { fill-opacity: .6; }
 
   .guia { stroke: var(--c); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 2 13; pointer-events: none; }
 
   .nodo { cursor: default; outline: none; }
   .nodo .toque { fill: transparent; }
-  .nodo .punto { fill: var(--surco); transition: fill .2s; }
+  .nodo .luz, .nodo .hueco { display: none; }
+  .nodo .brillo { fill: none; stroke: var(--c); stroke-width: 12; opacity: 0; transition: opacity .2s; }
+  .nodo .punto { fill: var(--apagado); transition: fill .2s; }
   .nodo .aro { fill: none; stroke: var(--c); stroke-width: 3; opacity: 0; transition: opacity .2s; }
   .nodo .fantasma { fill: var(--c); opacity: 0; transition: opacity .12s; }
   .nodo .rastro { fill: none; stroke: var(--tenue); stroke-width: 2.5; opacity: 0; }
@@ -218,24 +351,31 @@
   @keyframes festejar { from { transform: scale(1); } to { transform: scale(1.12); } }
   @keyframes onda { from { transform: scale(.4); opacity: 1; } to { transform: scale(1); opacity: 0; } }
   @keyframes sacudir { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+  @keyframes antorcha { 0%, 100% { opacity: .85; } 18% { opacity: 1; } 32% { opacity: .7; } 47% { opacity: .95; } 63% { opacity: .78; } 80% { opacity: 1; } }
 
   /* ---------- Aviso para instalar en iPhone ---------- */
   .aviso {
     display: flex; align-items: center; gap: 8px;
     padding: 6px 6px 6px 14px;
-    border: 1px solid var(--surco); border-radius: 12px;
+    border: 1px solid var(--borde); border-radius: 12px;
+    background: var(--panel);
     font-size: .9rem; line-height: 1.4;
   }
   .aviso p { flex: 1; }
-  .aviso .compartir { width: 17px; height: 17px; vertical-align: -3px; color: var(--cian); }
-  .aviso .cerrar { flex: none; border-color: transparent; padding: 0 10px; }
+  .aviso .compartir { width: 17px; height: 17px; vertical-align: -3px; color: var(--j0); }
+  .aviso .cerrar { flex: none; padding: 0 10px; }
 
   /* ---------- Columna lateral ---------- */
   .lateral { display: grid; gap: 22px; align-content: start; padding: 6px 2px 0; }
   .lateral h2 { font: 600 1.15rem/1.2 var(--titulos); margin-bottom: 10px; }
   .opcion + .opcion { margin-top: 12px; }
   .opcion legend { padding: 0; font-size: .9rem; color: var(--tenue); margin-bottom: 5px; }
-  .segmentos { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--placa); border-radius: 8px; padding: 3px; }
+  .segmentos {
+    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
+    padding: 3px;
+    border: 1px solid var(--borde); border-radius: 9px;
+    background: var(--hundido);
+  }
   .segmentos label { position: relative; display: grid; }
   .segmentos input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   .segmentos span {
@@ -243,19 +383,25 @@
     font-size: .92rem; line-height: 1.2; text-align: center; color: var(--tenue);
     transition: background-color .15s, color .15s;
   }
-  .segmentos input:checked + span { background: var(--surco); color: #fff; font-weight: 600; }
+  .segmentos input:checked + span { background: var(--elegido); color: var(--texto); font-weight: 600; }
   .segmentos input:focus-visible + span { outline: 3px solid var(--texto); outline-offset: 1px; }
   #btnReiniciar { width: 100%; margin-top: 14px; }
+
+  .temas span { gap: 6px; padding: 8px 4px 7px; align-content: center; }
+  .muestra { display: block; width: 36px; height: 18px; border-radius: 4px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
+  .muestra.neon { background: radial-gradient(circle at 29% 50%, #00f5ff 0 5px, transparent 5.5px), radial-gradient(circle at 71% 50%, #ff2bd6 0 5px, transparent 5.5px), #000; }
+  .muestra.madera { background: radial-gradient(circle at 29% 50%, #f1d7a3 0 5px, transparent 5.5px), radial-gradient(circle at 71% 50%, #6b2616 0 5px, transparent 5.5px), repeating-linear-gradient(2deg, rgba(40, 15, 3, .25) 0 1px, transparent 1px 4px), linear-gradient(#93603a, #6f4223); }
+  .muestra.piedra { background: radial-gradient(circle at 29% 50%, #d9a05a 0 5px, transparent 5.5px), radial-gradient(circle at 71% 50%, #b3bcc6 0 5px, transparent 5.5px), linear-gradient(135deg, #63676d, #3f4247); }
 
   .marcador { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; text-align: center; }
   .marcador div { display: flex; flex-direction: column-reverse; }
   .marcador dt { font-size: .88rem; color: var(--tenue); }
   .marcador dd { font: 600 2.5rem/1 var(--titulos); font-variant-numeric: tabular-nums; }
   .marcador .empates dd { font-size: 1.4rem; color: var(--tenue); padding-bottom: 4px; }
-  .marcador .uno dd { color: var(--cian); }
-  .marcador .dos dd { color: var(--magenta); }
-  .historial { margin-top: 14px; border-top: 1px solid var(--placa-alta); }
-  .historial li { display: flex; align-items: baseline; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--placa-alta); font-size: .9rem; line-height: 1.3; }
+  .marcador .uno dd { color: var(--j0); }
+  .marcador .dos dd { color: var(--j1); }
+  .historial { margin-top: 14px; border-top: 1px solid var(--linea-sutil); }
+  .historial li { display: flex; align-items: baseline; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--linea-sutil); font-size: .9rem; line-height: 1.3; }
   .historial .color { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--tenue); align-self: center; }
   .historial .quien { flex: 1; min-width: 0; }
   .historial time { color: var(--tenue); font-size: .84rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -265,12 +411,12 @@
   dialog {
     width: min(94vw, 540px);
     max-height: min(88vh, 760px);
-    padding: 0; border: 0; border-radius: 14px;
-    background: var(--placa-alta); color: var(--texto);
+    padding: 0; border: 1px solid var(--borde); border-radius: 14px;
+    background: var(--panel); color: var(--texto);
     overflow: auto;
     overscroll-behavior: contain;
   }
-  dialog::backdrop { background: rgba(8, 6, 18, .74); }
+  dialog::backdrop { background: rgba(0, 0, 0, .74); }
   .ventana { padding: 22px 22px 20px; }
   .ventana h2 { font: 600 1.6rem/1.15 var(--titulos); margin-bottom: 10px; }
   .ventana h3 { font: 600 1.1rem/1.25 var(--titulos); margin: 16px 0 3px; }
@@ -279,17 +425,203 @@
   .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
   .ejemplos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0 4px; text-align: center; font-size: .86rem; line-height: 1.3; color: var(--tenue); }
   .ejemplos svg { width: 100%; height: auto; display: block; margin-bottom: 5px; }
+  .ejemplos .placa { fill: var(--tablero-plano); }
   #dlgFin { width: min(92vw, 400px); }
   #dlgFin h2 { font-size: 2rem; color: var(--c); }
   #dlgConfirmar { width: min(92vw, 420px); }
-  .sin-dialog dialog { display: block; position: fixed; inset: 0; margin: auto; height: -webkit-fit-content; height: fit-content; z-index: 10; box-shadow: 0 0 0 100vmax rgba(8, 6, 18, .74); }
+  .sin-dialog dialog { display: block; position: fixed; inset: 0; margin: auto; height: -webkit-fit-content; height: fit-content; z-index: 10; box-shadow: 0 0 0 100vmax rgba(0, 0, 0, .74); }
   .sin-dialog dialog:not([open]) { display: none; }
 
+  /* =====================================================================
+     DETALLES DE CADA TEMA
+     ===================================================================== */
+
+  /* ---------- Neón negro: brillos ---------- */
+  [data-tema="neon"] .logo { filter: drop-shadow(0 0 4px rgba(0, 245, 255, .55)); }
+  [data-tema="neon"] .turno { text-shadow: 0 0 14px var(--c); text-shadow: 0 0 14px color-mix(in srgb, var(--c) 65%, transparent); }
+  [data-tema="neon"] .fases li.actual { box-shadow: 0 0 14px var(--c); box-shadow: 0 0 14px color-mix(in srgb, var(--c) 55%, transparent); }
+  [data-tema="neon"] .fases li.actual.captura { box-shadow: 0 0 14px rgba(255, 210, 63, .55); }
+  [data-tema="neon"] .jugador.activo { background: color-mix(in srgb, var(--propio) 7%, var(--panel)); box-shadow: inset 10px 0 18px -14px var(--propio); }
+  [data-tema="neon"] .jugador.dos.activo { box-shadow: inset -10px 0 18px -14px var(--propio); }
+  [data-tema="neon"] .pips i.mano { box-shadow: inset 0 0 0 1.5px var(--propio), 0 0 5px -1px var(--propio); }
+  [data-tema="neon"] .pips i.tablero { box-shadow: 0 0 7px var(--propio); }
+  [data-tema="neon"] .marcador .uno dd, [data-tema="neon"] .marcador .dos dd { text-shadow: 0 0 16px currentColor; }
+  [data-tema="neon"] .segmentos input:checked + span { box-shadow: inset 0 0 0 1px #34343d; }
+  [data-tema="neon"] .marco { background: #0a0a0c; box-shadow: inset 0 0 0 1px #1f1f24, 0 0 40px -18px rgba(139, 92, 255, .45); }
+  [data-tema="neon"] .linea { stroke: url(#neonLinea); }
+  [data-tema="neon"] .linea.fondo { stroke-width: 20; stroke-opacity: .07; }
+  [data-tema="neon"] .linea.luz { stroke-width: 9; stroke-opacity: .22; }
+  [data-tema="neon"] .linea.trazo { stroke-width: 3.5; }
+  [data-tema="neon"] .nodo.destino .brillo { opacity: .2; }
+  [data-tema="neon"] .nodo.destino .punto { stroke: var(--c); stroke-width: 10; stroke-opacity: .3; }
+
+  /* ---------- Madera clásica: vetas con degradados y sombras internas ---------- */
+  [data-tema="madera"] body {
+    background:
+      radial-gradient(ellipse at 50% 28%, rgba(255, 200, 130, .10), transparent 62%),
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, .4) 0 2px, rgba(255, 210, 160, .05) 2px 3px, transparent 3px 150px),
+      repeating-linear-gradient(90.6deg, rgba(255, 210, 150, .035) 0 3px, transparent 3px 11px, rgba(20, 8, 2, .08) 11px 13px, transparent 13px 27px),
+      repeating-linear-gradient(89.3deg, rgba(20, 8, 2, .09) 0 1px, transparent 1px 19px),
+      linear-gradient(90deg, #3b2314, #4a2c19 22%, #3d2416 41%, #4b2d1a 63%, #3c2415 82%, #462a18);
+  }
+  [data-tema="madera"] .panel,
+  [data-tema="madera"] dialog,
+  [data-tema="madera"] .aviso {
+    background:
+      linear-gradient(180deg, rgba(255, 228, 190, .10), transparent 40%, rgba(0, 0, 0, .15)),
+      repeating-linear-gradient(1.4deg, rgba(255, 215, 160, .05) 0 2px, transparent 2px 9px, rgba(40, 16, 4, .10) 9px 11px, transparent 11px 25px),
+      repeating-linear-gradient(-.9deg, rgba(40, 16, 4, .08) 0 1px, transparent 1px 16px),
+      linear-gradient(90deg, #5a341b, #6a3e21 24%, #5c351c 49%, #6e4122 73%, #5b351b);
+    box-shadow: inset 0 1px 0 rgba(255, 225, 185, .22), inset 0 -2px 0 rgba(0, 0, 0, .28), 0 8px 20px rgba(0, 0, 0, .45);
+  }
+  [data-tema="madera"] .cabecera h1,
+  [data-tema="madera"] .lateral h2,
+  [data-tema="madera"] .turno { text-shadow: 0 1px 0 rgba(0, 0, 0, .55), 0 0 12px rgba(0, 0, 0, .35); }
+  [data-tema="madera"] .boton:not(.sutil):not(.cerrar):not(.principal) {
+    background:
+      repeating-linear-gradient(1deg, rgba(255, 220, 170, .06) 0 2px, transparent 2px 8px, rgba(40, 15, 3, .10) 8px 10px, transparent 10px 19px),
+      linear-gradient(#80502b, #5e361b);
+    box-shadow: inset 0 1px 0 rgba(255, 225, 185, .3), inset 0 -2px 0 rgba(0, 0, 0, .3), 0 2px 4px rgba(0, 0, 0, .4);
+  }
+  [data-tema="madera"] .boton.principal { background: linear-gradient(#f8e9c9, #dcc293); border-color: #8a6131; color: #2b170a; box-shadow: inset 0 1px 0 #fff8e6, 0 2px 4px rgba(0, 0, 0, .4); }
+  [data-tema="madera"] .segmentos,
+  [data-tema="madera"] .fases { background: linear-gradient(#26140a, #351e10); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 220, 170, .12); }
+  [data-tema="madera"] .segmentos input:checked + span {
+    background:
+      repeating-linear-gradient(1deg, rgba(255, 220, 170, .07) 0 2px, transparent 2px 7px, rgba(40, 15, 3, .12) 7px 9px, transparent 9px 17px),
+      linear-gradient(#9a6539, #73462a);
+    box-shadow: inset 0 1px 0 rgba(255, 228, 190, .35), 0 2px 3px rgba(0, 0, 0, .5);
+  }
+  [data-tema="madera"] .fases li.actual { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 3px rgba(0, 0, 0, .5); }
+  [data-tema="madera"] .jugador.activo { background: rgba(255, 230, 190, .08); }
+  [data-tema="madera"] .jugador.uno { --pieza: radial-gradient(circle at 35% 30%, #fff3d8, #e6c690 55%, #b98c52); }
+  [data-tema="madera"] .jugador.dos { --pieza: radial-gradient(circle at 35% 30%, #b3604a, #6e2616 55%, #3a0e06); }
+  [data-tema="madera"] .marco {
+    background:
+      radial-gradient(ellipse 8% 2.8% at 27% 63%, rgba(45, 18, 4, .6), rgba(45, 18, 4, .18) 65%, transparent),
+      radial-gradient(ellipse 20% 6.5% at 27% 63%, transparent 42%, rgba(60, 25, 8, .14) 56%, transparent 74%),
+      radial-gradient(ellipse 5% 2% at 76% 29%, rgba(45, 18, 4, .5), transparent),
+      radial-gradient(ellipse 14% 4.5% at 76% 29%, transparent 45%, rgba(60, 25, 8, .12) 60%, transparent 78%),
+      linear-gradient(135deg, rgba(255, 240, 210, .16), transparent 36%, transparent 64%, rgba(255, 240, 210, .07)),
+      repeating-linear-gradient(1.2deg, rgba(255, 220, 170, .06) 0 2px, transparent 2px 7px, rgba(50, 20, 5, .11) 7px 9px, transparent 9px 21px),
+      repeating-linear-gradient(-.7deg, rgba(50, 20, 5, .09) 0 1px, transparent 1px 13px, rgba(255, 220, 170, .05) 13px 15px, transparent 15px 31px),
+      linear-gradient(180deg, #8d5a31, #7a4a27 22%, #946035 47%, #7d4c28 71%, #8a5730);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 228, 190, .4),
+      inset 0 -3px 0 rgba(0, 0, 0, .35),
+      inset 0 0 0 2px #3a200f,
+      inset 0 0 70px rgba(35, 14, 4, .5),
+      0 18px 36px rgba(0, 0, 0, .55);
+  }
+  [data-tema="madera"] .deco-madera { display: inline; }
+  .deco-madera .bisel-luz { fill: none; stroke: rgba(255, 225, 180, .32); stroke-width: 2.5; }
+  .deco-madera .bisel-sombra { fill: none; stroke: rgba(35, 15, 4, .75); stroke-width: 4; }
+  [data-tema="madera"] .linea.fondo { stroke: rgba(30, 12, 3, .22); stroke-width: 14; }
+  [data-tema="madera"] .linea.luz { stroke: rgba(255, 222, 175, .32); stroke-width: 6; transform: translate(1.2px, 2px); }
+  [data-tema="madera"] .linea.trazo { stroke: #2b170a; stroke-width: 6; }
+  [data-tema="madera"] .nodo .luz { display: inline; fill: none; stroke: rgba(255, 222, 175, .34); stroke-width: 2.5; transform: translate(1.2px, 2px); }
+  [data-tema="madera"] .nodo .hueco { display: inline; fill: url(#huecoMadera); stroke: #2b170a; stroke-width: 4; }
+  [data-tema="madera"] .aspas-forma { fill: #3a1f0c; fill-opacity: .22; stroke: #2b170a; stroke-width: 4; }
+  [data-tema="madera"] .aspas-brillo { stroke: rgba(255, 222, 175, .32); stroke-width: 3; stroke-opacity: 1; transform: translate(1.5px, 2px); }
+
+  /* ---------- Piedra medieval: roca tallada con filtros SVG ---------- */
+  [data-tema="piedra"] body {
+    background:
+      radial-gradient(circle at 100% 14%, rgba(255, 150, 60, .2), transparent 42%),
+      radial-gradient(circle at 0% 82%, rgba(255, 130, 40, .08), transparent 40%),
+      radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0, 0, 0, .55)),
+      var(--tex-muro) 0 0 / 480px 240px,
+      #26282c;
+  }
+  [data-tema="piedra"] .panel,
+  [data-tema="piedra"] dialog,
+  [data-tema="piedra"] .aviso {
+    background: var(--tex-roca) 0 0 / 360px 360px, linear-gradient(180deg, #53575d, #3d4045);
+    background-blend-mode: soft-light, normal;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), inset 0 -2px 5px rgba(0, 0, 0, .45), 0 8px 20px rgba(0, 0, 0, .5);
+  }
+  [data-tema="piedra"] .cabecera h1,
+  [data-tema="piedra"] .lateral h2,
+  [data-tema="piedra"] .turno { text-shadow: 0 1px 0 rgba(0, 0, 0, .6), 0 0 12px rgba(0, 0, 0, .4); }
+  [data-tema="piedra"] .boton:not(.sutil):not(.cerrar):not(.principal) {
+    background: var(--tex-roca) 0 0 / 300px 300px, linear-gradient(#5c6066, #44474c);
+    background-blend-mode: soft-light, normal;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -2px 0 rgba(0, 0, 0, .35), 0 2px 4px rgba(0, 0, 0, .45);
+  }
+  [data-tema="piedra"] .boton.principal { background: linear-gradient(#f0ebe1, #cbc4b6); border-color: #6c675e; color: #1b1c1f; box-shadow: inset 0 1px 0 #fff, 0 2px 4px rgba(0, 0, 0, .45); }
+  [data-tema="piedra"] .segmentos,
+  [data-tema="piedra"] .fases { background: linear-gradient(#1b1d20, #2a2c30); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .65), 0 1px 0 rgba(255, 255, 255, .08); }
+  [data-tema="piedra"] .segmentos input:checked + span {
+    background: var(--tex-roca) 0 0 / 260px 260px, linear-gradient(#6c7178, #50545a);
+    background-blend-mode: soft-light, normal;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 3px rgba(0, 0, 0, .55);
+  }
+  [data-tema="piedra"] .fases li.actual { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 0 10px rgba(255, 159, 67, .25); }
+  [data-tema="piedra"] .jugador.activo { background: rgba(255, 255, 255, .07); }
+  [data-tema="piedra"] .jugador.uno { --pieza: radial-gradient(circle at 35% 30%, #ffe0a6, #c98b45 55%, #5e3812); }
+  [data-tema="piedra"] .jugador.dos { --pieza: radial-gradient(circle at 35% 30%, #f2f5f8, #9aa3ad 55%, #3a4047); }
+  [data-tema="piedra"] .marco {
+    background:
+      var(--tex-roca) 0 0 / 420px 420px,
+      radial-gradient(circle at 30% 24%, #72777d, #5a5e64 42%, #474a50 75%, #3b3e43);
+    background-blend-mode: soft-light, normal;
+    box-shadow:
+      inset 0 2px 1px rgba(255, 255, 255, .15),
+      inset 0 -4px 6px rgba(0, 0, 0, .45),
+      inset 0 0 0 1px rgba(0, 0, 0, .6),
+      inset 0 0 80px rgba(0, 0, 0, .42),
+      0 18px 38px rgba(0, 0, 0, .65);
+  }
+  [data-tema="piedra"] .marco::before {
+    display: block;
+    background: radial-gradient(circle at 92% 8%, rgba(255, 150, 60, .3), rgba(255, 120, 40, .1) 35%, transparent 60%);
+    animation: antorcha 3.4s ease-in-out infinite;
+  }
+  [data-tema="piedra"] .deco-piedra { display: inline; }
+  .deco-piedra .bisel-luz { fill: none; stroke: rgba(225, 230, 235, .2); stroke-width: 2.5; }
+  .deco-piedra .bisel-sombra { fill: none; stroke: rgba(10, 11, 13, .7); stroke-width: 4; }
+  .deco-piedra .grieta { fill: none; stroke: rgba(10, 11, 13, .62); stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+  .deco-piedra .grieta-luz { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; transform: translate(.8px, 1.2px); }
+  .deco-piedra .runa { fill: none; stroke: #212327; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .75; }
+  .deco-piedra .runa-luz { fill: none; stroke: rgba(225, 230, 235, .2); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  [data-tema="piedra"] .linea.fondo { stroke: rgba(0, 0, 0, .25); stroke-width: 13; }
+  [data-tema="piedra"] .linea.luz { stroke: rgba(225, 230, 235, .22); stroke-width: 6; transform: translate(1.2px, 2px); }
+  [data-tema="piedra"] .linea.trazo { stroke: #1d1f23; stroke-width: 6; }
+  [data-tema="piedra"] .nodo .luz { display: inline; fill: none; stroke: rgba(225, 230, 235, .24); stroke-width: 2.5; transform: translate(1.2px, 2px); }
+  [data-tema="piedra"] .nodo .hueco { display: inline; fill: url(#huecoPiedra); stroke: #1d1f23; stroke-width: 4; }
+  [data-tema="piedra"] .aspas-forma { fill: #1d1f23; fill-opacity: .25; stroke: #1d1f23; stroke-width: 4; }
+  [data-tema="piedra"] .aspas-brillo { stroke: rgba(225, 230, 235, .24); stroke-width: 3; stroke-opacity: 1; transform: translate(1.5px, 2px); }
+
+  /* ---------- Comunes a madera y piedra ---------- */
+  [data-tema="madera"] .girando .aspas-forma,
+  [data-tema="piedra"] .girando .aspas-forma { fill: var(--c); fill-opacity: .55; }
+  [data-tema="madera"] .nodo:not(.destino) .punto,
+  [data-tema="piedra"] .nodo:not(.destino) .punto { fill: transparent; }
+  [data-tema="madera"] .nodo.destino .brillo,
+  [data-tema="piedra"] .nodo.destino .brillo { opacity: .55; stroke: rgba(0, 0, 0, .55); stroke-width: 9; }
+  [data-tema="madera"] .pips i,
+  [data-tema="piedra"] .pips i {
+    height: auto; aspect-ratio: 1 / 1; border-radius: 50%;
+    background: radial-gradient(circle at 62% 68%, rgba(255, 255, 255, .07), rgba(0, 0, 0, .45));
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .6);
+  }
+  [data-tema="madera"] .pips i.mano,
+  [data-tema="piedra"] .pips i.mano { background: transparent; box-shadow: inset 0 0 0 2px var(--propio); }
+  [data-tema="madera"] .pips i.tablero,
+  [data-tema="piedra"] .pips i.tablero { background: var(--pieza); box-shadow: 0 1px 1.5px rgba(0, 0, 0, .55); }
+  @media (hover: hover) {
+    [data-tema="madera"] .boton:not(.sutil):not(.cerrar):hover,
+    [data-tema="piedra"] .boton:not(.sutil):not(.cerrar):hover { filter: brightness(1.13); border-color: var(--borde-boton); }
+  }
+
   /* ---------- PC y pantallas anchas ---------- */
+  @media (max-width: 400px) {
+    .fases { padding: 2px; gap: 1px; }
+    .fases li { padding: 3px 6px; }
+  }
   @media (max-width: 365px) {
     .cabecera h1 { font-size: 1.12rem; }
-    .fases { gap: 1px; }
-    .fases li { padding: 3px 5px; font-size: .77rem; }
+    .fases li { padding: 3px 4px; font-size: .76rem; }
     .segmentos span { font-size: .86rem; }
   }
   @media (min-width: 560px) {
@@ -299,7 +631,7 @@
   }
   @media (min-width: 780px) {
     .panel { grid-template-columns: minmax(0, 1fr) minmax(372px, 1.35fr) minmax(0, 1fr); grid-template-areas: "uno centro dos"; }
-    #tablero {
+    .marco {
       max-width: max(300px, min(100%, 700px, calc(100vh - 222px)));
       max-width: max(300px, min(100%, 700px, calc(100dvh - 222px)));
     }
@@ -314,7 +646,7 @@
   @media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
     .app { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 14px; padding-top: max(8px, env(safe-area-inset-top)); }
     .zona-tablero { grid-column: 1; grid-row: 1 / 4; align-self: start; position: sticky; top: max(8px, env(safe-area-inset-top)); }
-    #tablero {
+    .marco {
       width: calc(100vh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       width: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       max-width: none;
@@ -337,10 +669,10 @@
 
   <header class="cabecera">
     <svg class="logo" viewBox="-30 -30 60 60" aria-hidden="true">
-      <path d="M0 0V-27Q18-23 15-7Z" fill="var(--cian)"/>
-      <path d="M0 0V-27Q18-23 15-7Z" fill="var(--magenta)" transform="rotate(90)"/>
-      <path d="M0 0V-27Q18-23 15-7Z" fill="var(--cian)" transform="rotate(180)"/>
-      <path d="M0 0V-27Q18-23 15-7Z" fill="var(--magenta)" transform="rotate(270)"/>
+      <path d="M0 0V-27Q18-23 15-7Z" fill="var(--logo0)"/>
+      <path d="M0 0V-27Q18-23 15-7Z" fill="var(--logo1)" transform="rotate(90)"/>
+      <path d="M0 0V-27Q18-23 15-7Z" fill="var(--logo0)" transform="rotate(180)"/>
+      <path d="M0 0V-27Q18-23 15-7Z" fill="var(--logo1)" transform="rotate(270)"/>
     </svg>
     <h1>Molino de 12 fichas</h1>
     <button class="boton" id="btnAyuda" type="button" aria-label="¿Cómo jugar?">
@@ -363,7 +695,7 @@
   <section class="panel" id="panel" aria-label="Estado de la partida">
     <div class="jugador uno" id="jugador0">
       <div class="jugador-nombre">
-        <svg viewBox="-36 -36 72 72" aria-hidden="true"><use href="#ficha0"/></svg>
+        <svg viewBox="-44 -44 88 88" aria-hidden="true"><use data-ficha="0" href="#f0-neon"/></svg>
         <span id="nombre0">Cian</span>
       </div>
       <div class="pips" id="pips0" aria-hidden="true"></div>
@@ -383,7 +715,7 @@
 
     <div class="jugador dos" id="jugador1">
       <div class="jugador-nombre">
-        <svg viewBox="-36 -36 72 72" aria-hidden="true"><use href="#ficha1"/></svg>
+        <svg viewBox="-44 -44 88 88" aria-hidden="true"><use data-ficha="1" href="#f1-neon"/></svg>
         <span id="nombre1">Magenta</span>
       </div>
       <div class="pips" id="pips1" aria-hidden="true"></div>
@@ -392,38 +724,118 @@
   </section>
 
   <main class="zona-tablero">
+    <div class="marco" id="marco">
     <svg id="tablero" viewBox="0 0 700 700" role="group" aria-label="Tablero de Molino: 24 puntos. Usá las flechas para recorrerlos y Enter para jugar.">
       <defs>
-        <radialGradient id="grad0" cx=".36" cy=".3" r=".85">
-          <stop offset="0" stop-color="#a6f6ff"/><stop offset=".45" stop-color="#35dff0"/><stop offset="1" stop-color="#1193ad"/>
-        </radialGradient>
-        <radialGradient id="grad1" cx=".36" cy=".3" r=".85">
-          <stop offset="0" stop-color="#ffc0e0"/><stop offset=".45" stop-color="#ff58ad"/><stop offset="1" stop-color="#b91f74"/>
-        </radialGradient>
-        <g id="ficha0">
-          <circle r="34" fill="url(#grad0)"/>
-          <circle r="16" fill="none" stroke="#07485a" stroke-width="6"/>
+        <!-- Neón negro -->
+        <linearGradient id="neonLinea" gradientUnits="userSpaceOnUse" x1="50" y1="50" x2="650" y2="650">
+          <stop offset="0" stop-color="#3d8bff"/><stop offset=".5" stop-color="#8b5cff"/><stop offset="1" stop-color="#d03cff"/>
+        </linearGradient>
+        <radialGradient id="neon0" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#d4feff"/><stop offset=".42" stop-color="#00f5ff"/><stop offset="1" stop-color="#009aa6"/></radialGradient>
+        <radialGradient id="neon1" cx=".38" cy=".32" r=".8"><stop offset="0" stop-color="#ffd1f4"/><stop offset=".42" stop-color="#ff2bd6"/><stop offset="1" stop-color="#9c007b"/></radialGradient>
+        <radialGradient id="aura0"><stop offset=".5" stop-color="#00f5ff" stop-opacity=".55"/><stop offset="1" stop-color="#00f5ff" stop-opacity="0"/></radialGradient>
+        <radialGradient id="aura1"><stop offset=".5" stop-color="#ff2bd6" stop-opacity=".55"/><stop offset="1" stop-color="#ff2bd6" stop-opacity="0"/></radialGradient>
+        <g id="f0-neon">
+          <circle r="50" fill="url(#aura0)"/>
+          <circle r="32" fill="url(#neon0)"/>
+          <circle r="15" fill="none" stroke="#00363b" stroke-width="6"/>
         </g>
-        <g id="ficha1">
-          <circle r="34" fill="url(#grad1)"/>
-          <path d="M0-19 19 0 0 19-19 0Z" fill="none" stroke="#5c0a37" stroke-width="6" stroke-linejoin="round"/>
+        <g id="f1-neon">
+          <circle r="50" fill="url(#aura1)"/>
+          <circle r="32" fill="url(#neon1)"/>
+          <path d="M0-18 18 0 0 18-18 0Z" fill="none" stroke="#45002f" stroke-width="6" stroke-linejoin="round"/>
         </g>
-      </defs>
-      <rect class="placa" x="0" y="0" width="700" height="700" rx="40"/>
-      <g id="capaLineas"></g>
-      <g id="capaMolinos"></g>
-      <g class="remolino" id="remolino" aria-hidden="true">
-        <g class="aspas">
+
+        <!-- Sombra de las fichas de madera y piedra -->
+        <radialGradient id="sombra"><stop offset=".62" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+
+        <!-- Madera clásica: abedul/marfil contra caoba/ébano -->
+        <radialGradient id="madera0" cx=".38" cy=".32" r=".78"><stop offset="0" stop-color="#fff7e2"/><stop offset=".5" stop-color="#eed5a2"/><stop offset=".86" stop-color="#d2a96c"/><stop offset="1" stop-color="#b0824a"/></radialGradient>
+        <radialGradient id="madera1" cx=".38" cy=".32" r=".78"><stop offset="0" stop-color="#bb6a50"/><stop offset=".5" stop-color="#7c2e1b"/><stop offset=".86" stop-color="#531a0d"/><stop offset="1" stop-color="#380d06"/></radialGradient>
+        <radialGradient id="anillos0" r=".085" spreadMethod="repeat"><stop offset="0" stop-color="#6b3a12" stop-opacity="0"/><stop offset=".6" stop-color="#6b3a12" stop-opacity=".1"/><stop offset="1" stop-color="#6b3a12" stop-opacity="0"/></radialGradient>
+        <radialGradient id="anillos1" r=".085" spreadMethod="repeat"><stop offset="0" stop-color="#ffb08a" stop-opacity="0"/><stop offset=".6" stop-color="#ffb08a" stop-opacity=".08"/><stop offset="1" stop-color="#ffb08a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="huecoMadera" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#140902"/><stop offset="1" stop-color="#4b2b14"/></linearGradient>
+        <g id="f0-madera">
+          <circle cx="2.5" cy="5" r="38" fill="url(#sombra)"/>
+          <circle r="33" fill="url(#madera0)"/>
+          <circle r="33" fill="url(#anillos0)"/>
+          <circle r="32.2" fill="none" stroke="#8a6131" stroke-opacity=".7" stroke-width="1.6"/>
+          <circle r="18" fill="none" stroke="#fff8e6" stroke-opacity=".65" stroke-width="1.6" transform="translate(.9 1.4)"/>
+          <circle r="18" fill="none" stroke="#86592a" stroke-opacity=".6" stroke-width="3"/>
+          <ellipse cx="-11" cy="-15" rx="12" ry="5.5" fill="#fff" fill-opacity=".32" transform="rotate(-30 -11 -15)"/>
+        </g>
+        <g id="f1-madera">
+          <circle cx="2.5" cy="5" r="38" fill="url(#sombra)"/>
+          <circle r="33" fill="url(#madera1)"/>
+          <circle r="33" fill="url(#anillos1)"/>
+          <circle r="32.2" fill="none" stroke="#250702" stroke-opacity=".8" stroke-width="1.6"/>
+          <path d="M0-18 18 0 0 18-18 0Z" fill="none" stroke="#e9a084" stroke-opacity=".38" stroke-width="1.6" stroke-linejoin="round" transform="translate(.9 1.4)"/>
+          <path d="M0-18 18 0 0 18-18 0Z" fill="none" stroke="#1e0602" stroke-opacity=".7" stroke-width="3" stroke-linejoin="round"/>
+          <ellipse cx="-11" cy="-15" rx="12" ry="5.5" fill="#fff" fill-opacity=".2" transform="rotate(-30 -11 -15)"/>
+        </g>
+
+        <!-- Piedra medieval: bronce envejecido contra hierro forjado -->
+        <radialGradient id="bronce" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#ffe3ac"/><stop offset=".32" stop-color="#d79e58"/><stop offset=".72" stop-color="#955e29"/><stop offset="1" stop-color="#4f2e0f"/></radialGradient>
+        <radialGradient id="patina" cx=".72" cy=".74" r=".42"><stop offset="0" stop-color="#4fa58a" stop-opacity=".45"/><stop offset="1" stop-color="#4fa58a" stop-opacity="0"/></radialGradient>
+        <radialGradient id="hierro" cx=".36" cy=".3" r=".8"><stop offset="0" stop-color="#f3f6f9"/><stop offset=".3" stop-color="#aeb7c0"/><stop offset=".72" stop-color="#5e6771"/><stop offset="1" stop-color="#282d33"/></radialGradient>
+        <radialGradient id="oxido" cx=".26" cy=".78" r=".36"><stop offset="0" stop-color="#8a4f2a" stop-opacity=".4"/><stop offset="1" stop-color="#8a4f2a" stop-opacity="0"/></radialGradient>
+        <linearGradient id="huecoPiedra" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141518"/><stop offset="1" stop-color="#4b4f55"/></linearGradient>
+        <g id="f0-piedra">
+          <circle cx="2.5" cy="5" r="38" fill="url(#sombra)"/>
+          <circle r="33" fill="url(#bronce)" stroke="#382007" stroke-width="2"/>
+          <circle r="33" fill="url(#patina)"/>
+          <g fill="none">
+            <circle r="26" stroke="#ffe0a3" stroke-opacity=".5" stroke-width="1.4" transform="translate(.8 1.2)"/>
+            <circle r="26" stroke="#4a2a0b" stroke-opacity=".8" stroke-width="2.4"/>
+            <circle r="11.5" stroke="#ffe0a3" stroke-opacity=".55" stroke-width="1.4" transform="translate(.8 1.2)"/>
+            <circle r="11.5" stroke="#4a2a0b" stroke-width="4.5"/>
+          </g>
+          <g fill="#4a2a0b"><circle cy="-19" r="2.7"/><circle cx="19" r="2.7"/><circle cy="19" r="2.7"/><circle cx="-19" r="2.7"/></g>
+          <g fill="#ffe6b5" fill-opacity=".7"><circle cx="-.8" cy="-19.9" r="1"/><circle cx="18.2" cy="-.9" r="1"/><circle cx="-.8" cy="18.1" r="1"/><circle cx="-19.8" cy="-.9" r="1"/></g>
+        </g>
+        <g id="f1-piedra">
+          <circle cx="2.5" cy="5" r="38" fill="url(#sombra)"/>
+          <circle r="33" fill="url(#hierro)" stroke="#16191c" stroke-width="2"/>
+          <circle r="33" fill="url(#oxido)"/>
+          <g fill="none" stroke-linejoin="round">
+            <circle r="26" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" transform="translate(.8 1.2)"/>
+            <circle r="26" stroke="#23272c" stroke-opacity=".85" stroke-width="2.4"/>
+            <path d="M0-16 16 0 0 16-16 0Z" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" transform="translate(.8 1.2)"/>
+            <path d="M0-16 16 0 0 16-16 0Z" stroke="#23272c" stroke-width="4.5"/>
+          </g>
+          <g fill="#23272c"><circle cx="-14" cy="-14" r="2.7"/><circle cx="14" cy="-14" r="2.7"/><circle cx="14" cy="14" r="2.7"/><circle cx="-14" cy="14" r="2.7"/></g>
+          <g fill="#fff" fill-opacity=".6"><circle cx="-14.8" cy="-14.9" r="1"/><circle cx="13.2" cy="-14.9" r="1"/><circle cx="13.2" cy="13.1" r="1"/><circle cx="-14.8" cy="13.1" r="1"/></g>
+        </g>
+
+        <!-- Molinete del centro -->
+        <g id="formaAspas">
           <path d="M350 350V301Q383 308 377 337Z"/>
           <path d="M350 350V301Q383 308 377 337Z" transform="rotate(90 350 350)"/>
           <path d="M350 350V301Q383 308 377 337Z" transform="rotate(180 350 350)"/>
           <path d="M350 350V301Q383 308 377 337Z" transform="rotate(270 350 350)"/>
+        </g>
+      </defs>
+      <g class="deco deco-madera" aria-hidden="true">
+        <rect class="bisel-luz" x="21.5" y="22.5" width="660" height="660" rx="24"/>
+        <rect class="bisel-sombra" x="20" y="20" width="660" height="660" rx="24"/>
+      </g>
+      <g class="deco deco-piedra" id="decoPiedra" aria-hidden="true">
+        <rect class="bisel-luz" x="19.5" y="20.5" width="662" height="662" rx="16"/>
+        <rect class="bisel-sombra" x="18" y="18" width="664" height="664" rx="16"/>
+      </g>
+      <g id="capaLineas"></g>
+      <g id="capaMolinos"></g>
+      <g class="remolino" id="remolino" aria-hidden="true">
+        <g class="aspas">
+          <use class="aspas-brillo" href="#formaAspas"/>
+          <use class="aspas-forma" href="#formaAspas"/>
         </g>
       </g>
       <g id="capaGuias"></g>
       <g id="capaNodos"></g>
       <g id="capaFichas"></g>
     </svg>
+    </div>
   </main>
 
   <aside class="lateral">
@@ -452,6 +864,18 @@
         </div>
       </fieldset>
       <button class="boton" id="btnReiniciar" type="button">Reiniciar partida</button>
+    </section>
+
+    <section aria-labelledby="tituloTema">
+      <h2 id="tituloTema">Tema visual</h2>
+      <fieldset class="opcion">
+        <legend class="solo-lector">Tema visual</legend>
+        <div class="segmentos temas">
+          <label><input type="radio" name="tema" value="neon"><span><i class="muestra neon"></i>Neón negro</span></label>
+          <label><input type="radio" name="tema" value="madera"><span><i class="muestra madera"></i>Madera clásica</span></label>
+          <label><input type="radio" name="tema" value="piedra"><span><i class="muestra piedra"></i>Piedra medieval</span></label>
+        </div>
+      </fieldset>
     </section>
 
     <section aria-labelledby="tituloMarcador">
@@ -857,7 +1281,7 @@ const Datos = (() => {
   const MAX_HISTORIAL = 50;
   const vacio = () => ({ local: [0, 0, 0], cpu: [0, 0, 0] });   // [jugador 1, jugador 2, empates]
   const datos = {
-    ajustes: { modo: 'cpu', dificultad: 'normal', empieza: 0, sonido: true },
+    ajustes: { modo: 'cpu', dificultad: 'normal', empieza: 0, sonido: true, tema: 'neon' },
     marcador: vacio(),
     historial: []
   };
@@ -869,6 +1293,7 @@ const Datos = (() => {
     if (['facil', 'normal', 'dificil'].includes(a.dificultad)) datos.ajustes.dificultad = a.dificultad;
     if (a.empieza === 1) datos.ajustes.empieza = 1;
     if (a.sonido === false) datos.ajustes.sonido = false;
+    if (['neon', 'madera', 'piedra'].includes(a.tema)) datos.ajustes.tema = a.tema;
     for (const modo of ['local', 'cpu']) {
       const m = g.marcador && g.marcador[modo];
       if (Array.isArray(m) && m.length === 3 && m.every(Number.isInteger)) datos.marcador[modo] = m;
@@ -992,7 +1417,24 @@ const crearSvg = (etiqueta, atributos = {}, padre = null) => {
   if (padre) padre.appendChild(el);
   return el;
 };
-const COLOR = ['var(--cian)', 'var(--magenta)'];
+const COLOR = ['var(--j0)', 'var(--j1)'];
+
+/* ---------- Temas visuales ---------- */
+const TEMAS = {
+  neon:   { nombres: ['Cian', 'Magenta'], barra: '#000000' },
+  madera: { nombres: ['Marfil', 'Caoba'], barra: '#24150b' },
+  piedra: { nombres: ['Bronce', 'Hierro'], barra: '#121417' }
+};
+const hrefFicha = j => `#f${j}-${ajustes.tema}`;
+const nombreFicha = j => TEMAS[ajustes.tema].nombres[j];
+
+/** Cambia colores, texturas y fichas. No toca la partida. */
+function aplicarTema() {
+  document.documentElement.setAttribute('data-tema', ajustes.tema);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', TEMAS[ajustes.tema].barra);
+  for (const u of document.querySelectorAll('use[data-ficha]')) u.setAttribute('href', hrefFicha(Number(u.getAttribute('data-ficha'))));
+}
 const NIVELES = { facil: 'Fácil', normal: 'Normal', dificil: 'Difícil' };
 const XY = Motor.COORDS.map(([x, y]) => [50 + x * 100, 50 + y * 100]);
 const esperar = ms => new Promise(listo => setTimeout(listo, ms));
@@ -1004,7 +1446,7 @@ const vista = { nodos: [], molinos: [] };
 (function dibujarTablero() {
   Motor.MOLINOS.forEach(([a, , c]) => {
     const pos = { x1: XY[a][0], y1: XY[a][1], x2: XY[c][0], y2: XY[c][1] };
-    crearSvg('line', { class: 'linea', ...pos }, $('capaLineas'));
+    for (const capa of ['fondo', 'luz', 'trazo']) crearSvg('line', { class: 'linea ' + capa, ...pos }, $('capaLineas'));
     const g = crearSvg('g', { class: 'molino' }, $('capaMolinos'));
     crearSvg('line', { class: 'halo', ...pos }, g);
     crearSvg('line', { class: 'nucleo', ...pos }, g);
@@ -1015,6 +1457,9 @@ const vista = { nodos: [], molinos: [] };
     const g = crearSvg('g', { class: 'nodo', role: 'button', tabindex: i === 0 ? 0 : -1, 'data-i': i }, $('capaNodos'));
     const c = (clase, r) => crearSvg('circle', { class: clase, cx, cy, r }, g);
     c('toque', 49.5);
+    c('luz', 17);
+    c('hueco', 17);
+    c('brillo', 21);
     c('punto', 9);
     c('fantasma', 32);
     c('aro', 21);
@@ -1027,17 +1472,28 @@ const vista = { nodos: [], molinos: [] };
   });
   for (const j of [0, 1]) for (let i = 0; i < FICHAS_POR_JUGADOR; i++) $('pips' + j).appendChild(document.createElement('i'));
 
+  // Piedra medieval: grietas y runas talladas (solo se ven con ese tema).
+  const grietas = ['M0 296 18 292 29 301 44 295', 'M206 0 211 13 204 26 213 38', 'M560 418 574 436 570 451 589 469 597 492',
+                   'M254 598 269 609 267 622 284 633', 'M430 93 444 107 440 121 452 133', 'M700 236 684 243 676 258 662 262'];
+  for (const d of grietas) for (const clase of ['grieta-luz', 'grieta']) crearSvg('path', { class: clase, d }, $('decoPiedra'));
+  const glifos = ['M0 10V-10M0-2-7-10M0-2 7-10', 'M0 10V-10M-7-3 0-10 7-3', 'M-3 10V-10M-3-10 5-4M-3-2 5 4', 'M-7-9 7 9V-9L-7 9Z'];
+  const runas = [[118, 82], [82, 118], [618, 118], [582, 82], [618, 582], [582, 618], [118, 618], [82, 582]];
+  runas.forEach(([x, y], k) => {
+    crearSvg('path', { class: 'runa-luz', d: glifos[k % 4], transform: `translate(${x + 1} ${y + 1.5})` }, $('decoPiedra'));
+    crearSvg('path', { class: 'runa', d: glifos[k % 4], transform: `translate(${x} ${y})` }, $('decoPiedra'));
+  });
+
   const ejemplos = [['En un lado', [0, 1, 2]], ['En una línea central', [3, 11, 19]], ['En diagonal', [6, 14, 22]]];
   for (const [texto, nodos] of ejemplos) {
     const caja = document.createElement('div');
     const svg = crearSvg('svg', { viewBox: '0 0 700 700', 'aria-hidden': 'true' }, caja);
     crearSvg('rect', { class: 'placa', width: 700, height: 700, rx: 60 }, svg);
     for (const [a, , c] of Motor.MOLINOS) {
-      crearSvg('line', { class: 'linea', style: 'stroke-width:9', x1: XY[a][0], y1: XY[a][1], x2: XY[c][0], y2: XY[c][1] }, svg);
+      crearSvg('line', { class: 'linea trazo', style: 'stroke-width:9', x1: XY[a][0], y1: XY[a][1], x2: XY[c][0], y2: XY[c][1] }, svg);
     }
     const [a, , c] = nodos;
-    crearSvg('line', { stroke: 'var(--cian)', 'stroke-width': 16, x1: XY[a][0], y1: XY[a][1], x2: XY[c][0], y2: XY[c][1] }, svg);
-    for (const n of nodos) crearSvg('use', { href: '#ficha0', transform: `translate(${XY[n][0]} ${XY[n][1]}) scale(1.25)` }, svg);
+    crearSvg('line', { stroke: 'var(--j0)', 'stroke-width': 16, 'stroke-linecap': 'round', x1: XY[a][0], y1: XY[a][1], x2: XY[c][0], y2: XY[c][1] }, svg);
+    for (const n of nodos) crearSvg('use', { href: hrefFicha(0), 'data-ficha': 0, transform: `translate(${XY[n][0]} ${XY[n][1]}) scale(1.25)` }, svg);
     caja.append(texto);
     $('ejemplos').appendChild(caja);
   }
@@ -1124,7 +1580,7 @@ function nuevaPartida(guardada = null) {
 
 const esPC = j => ajustes.modo === 'cpu' && j === 1;
 const mascara = j => partida.fichas.reduce((b, f, i) => (f && f.jugador === j ? b | 1 << i : b), 0);
-const nombre = j => (ajustes.modo === 'cpu' ? ['Vos', 'PC'] : ['Cian', 'Magenta'])[j];
+const nombre = j => (ajustes.modo === 'cpu' ? ['Vos', 'PC'][j] : nombreFicha(j));
 const lista = m => { const r = []; for (let i = 0; i < 24; i++) if (m >> i & 1) r.push(i); return r; };
 
 function faseDe(j) {
@@ -1144,7 +1600,7 @@ function ubicar(ficha, i) {
 
 function crearFicha(jugador, i, nueva) {
   const el = crearSvg('g', { class: nueva ? 'ficha nueva' : 'ficha' }, $('capaFichas'));
-  crearSvg('use', { href: '#ficha' + jugador, class: 'cuerpo' }, el);
+  crearSvg('use', { href: hrefFicha(jugador), 'data-ficha': jugador, class: 'cuerpo' }, el);
   const ficha = { jugador, el };
   ubicar(ficha, i);
   return ficha;
@@ -1400,7 +1856,7 @@ function dibujar() {
       if (P.fin && P.fin.ganador === f.jugador) f.el.classList.remove('nueva');
     }
     const detalle = bit(objetivos) ? ', se puede capturar' : bit(destinos) ? ', disponible' : P.elegida === i ? ', elegida' : bit(movibles) ? ', se puede mover' : '';
-    g.setAttribute('aria-label', `${Motor.NOMBRES[i]}: ${f ? 'ficha ' + ['cian', 'magenta'][f.jugador] : 'vacío'}${detalle}`);
+    g.setAttribute('aria-label', `${Motor.NOMBRES[i]}: ${f ? 'ficha ' + nombreFicha(f.jugador).toLowerCase() : 'vacío'}${detalle}`);
   });
 
   guardarPartida();
@@ -1431,7 +1887,7 @@ function dibujarMarcador() {
     if (h.ganador >= 0) color.style.background = COLOR[h.ganador];
     quien.className = 'quien';
     const nivel = NIVELES[h.dificultad] ? ` (${NIVELES[h.dificultad]})` : '';
-    quien.textContent = (h.ganador === -1 ? 'Empate' : h.modo === 'cpu' ? (h.ganador === 0 ? 'Ganaste' : 'Ganó la PC') : `Ganó ${['Cian', 'Magenta'][h.ganador]}`) + nivel;
+    quien.textContent = (h.ganador === -1 ? 'Empate' : h.modo === 'cpu' ? (h.ganador === 0 ? 'Ganaste' : 'Ganó la PC') : `Ganó ${nombreFicha(h.ganador)}`) + nivel;
     const d = new Date(h.fecha);
     if (!isNaN(d)) {
       fecha.dateTime = d.toISOString();
@@ -1443,13 +1899,13 @@ function dibujarMarcador() {
 }
 
 function dibujarControles() {
-  for (const campo of ['modo', 'dificultad', 'empieza']) {
+  for (const campo of ['modo', 'dificultad', 'empieza', 'tema']) {
     for (const r of document.getElementsByName(campo)) r.checked = r.value === String(ajustes[campo]);
   }
   const contraPC = ajustes.modo === 'cpu';
   $('opcionDificultad').hidden = !contraPC;
-  $('empieza0').textContent = contraPC ? 'Vos' : 'Cian';
-  $('empieza1').textContent = contraPC ? 'La PC' : 'Magenta';
+  $('empieza0').textContent = contraPC ? 'Vos' : nombreFicha(0);
+  $('empieza1').textContent = contraPC ? 'La PC' : nombreFicha(1);
   $('btnSonido').setAttribute('aria-pressed', ajustes.sonido);
   $('txtSonido').textContent = ajustes.sonido ? 'Sonido' : 'Silencio';
 }
@@ -1563,6 +2019,17 @@ for (const r of document.getElementsByName('empieza')) {
   });
 }
 
+for (const r of document.getElementsByName('tema')) {
+  r.addEventListener('change', () => {
+    ajustes.tema = r.value;
+    Datos.guardar();
+    aplicarTema();
+    dibujarControles();
+    dibujarMarcador();
+    dibujar();
+  });
+}
+
 $('btnReiniciar').addEventListener('click', () => conPartidaEnCurso('¿Reiniciar la partida?', 'Reiniciar partida', nuevaPartida));
 $('btnOtra').addEventListener('click', () => { $('dlgFin').close(); nuevaPartida(); });
 $('btnAyuda').addEventListener('click', () => { $('dlgAyuda').showModal(); $('dlgAyuda').scrollTop = 0; });
@@ -1603,6 +2070,7 @@ if ('serviceWorker' in navigator && paginaPropia && (location.protocol === 'http
 }
 
 /* ---------- Arranque ---------- */
+aplicarTema();
 dibujarControles();
 dibujarMarcador();
 nuevaPartida(leerPartida());
